@@ -499,7 +499,9 @@
     "meta": {
       "version": 4
     },
-    "net_colors": null,
+    "net_colors": {
+      "VDD": "rgb(255, 0, 234)"
+    },
     "netclass_assignments": null,
     "netclass_patterns": []
   },
