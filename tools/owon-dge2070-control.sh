@@ -1,20 +1,32 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-DEV="/dev/owon_dge2070"
+DEV="${DEV:-/dev/owon_dge2070}"
+CARRIER_FREQ="${1:-2.5e6}"        # Default: 2.5MHz carrier
+CARRIER_VPP="${2:-0.001}"       # Default: 0.001Vpp
+MOD_FREQ="${3:-1234}"           # Default: 1234Hz modulating tone
+MOD_DEPTH="${4:-95}"            # Default: 95% modulation depth
+CH=1
 
-echo "*IDN?" > $DEV
-echo Connected to: $( head -n 1 $DEV )
+send_scpi() {
+    echo "$1" > "$DEV"
+    echo "$1"
+}
 
-# Configure CH1: 1.1MHz Sine, 100mVpp, 50 Ohm load
-echo "Usage (defaults in []): $0 MHz[1.1] Volts[0.1] Shape[SIN]"
-FREQ="${1:-1100000}"
-FREQ=$(awk "BEGIN {print $FREQ * 1.0e6}")
-VOLT="${2:-0.1}"
-SHAPE="${3:-SIN}"
-echo "OUTP1:IMP 50" > $DEV
-echo "SOUR1:FUNC:SHAP $SHAPE" > $DEV
-echo "SOUR1:FREQ $FREQ" > $DEV
-echo "SOUR1:VOLT $VOLT" > $DEV
-echo "OUTP1:STAT ON" > $DEV
+# 1. Configure the carrier waveform
+send_scpi "OUTP${CH}:IMP 50"
+send_scpi "SOUR${CH}:FUNC:SHAP SIN"
+send_scpi "SOUR${CH}:FREQ ${CARRIER_FREQ}"
+send_scpi "SOUR${CH}:VOLT ${CARRIER_VPP}"
+send_scpi "SOUR${CH}:VOLT:OFFS 0"
 
-echo "Set up CH1 to $SHAPE $FREQ $VOLT"
+# 2. Configure Amplitude Modulation
+send_scpi "SOUR${CH}:AM:SOUR INT"
+send_scpi "SOUR${CH}:AM:INT:FUNC SIN"
+send_scpi "SOUR${CH}:AM:INT:FREQ ${MOD_FREQ}"
+send_scpi "SOUR${CH}:AM:DEPT ${MOD_DEPTH}"
+
+# 3. Enable AM and turn on channel output
+send_scpi "SOUR${CH}:AM:STAT ON"
+send_scpi "OUTP${CH}:STAT ON"
+
+echo "Parameters are: carrierFREQ(Hz) carrierVpp modFreq(Hz) modDepth(percent)"
